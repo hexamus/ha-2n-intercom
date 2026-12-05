@@ -104,11 +104,57 @@
       },
       "tamper": {
         "name": "Tamper {port}"
+      },
+      "motion": {
+        "name": "Motion"
       }
     },
     "button": {
       "open": {
         "name": "Open (switch {switch})"
+      }
+    },
+    "event": {
+      "doorbell": {
+        "name": "Doorbell",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "ring": "Ring"
+            }
+          },
+          "button": {
+            "name": "Button"
+          }
+        }
+      },
+      "access": {
+        "name": "Access",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "code_valid": "Valid code",
+              "code_invalid": "Invalid code",
+              "card_valid": "Valid card",
+              "card_invalid": "Invalid card",
+              "fingerprint_valid": "Valid fingerprint",
+              "fingerprint_invalid": "Invalid fingerprint",
+              "mobile_key_valid": "Valid mobile key",
+              "mobile_key_invalid": "Invalid mobile key",
+              "user_authenticated": "User authenticated",
+              "user_rejected": "User rejected"
+            }
+          },
+          "direction": {
+            "name": "Direction"
+          },
+          "reader": {
+            "name": "Reader"
+          },
+          "user": {
+            "name": "User"
+          }
+        }
       }
     },
     "sensor": {

@@ -53,6 +53,10 @@ class TwoNCapabilities:
         """Device serial number."""
         return str(self.info["serialNumber"])
 
+    def has_event(self, *names: str) -> bool:
+        """Whether the device reports any of these events."""
+        return bool(self.events) and any(name in (self.events or ()) for name in names)
+
 
 @dataclass(slots=True)
 class TwoNStatus:
@@ -79,6 +83,8 @@ class TwoNCoordinator(DataUpdateCoordinator[TwoNStatus]):
 
     config_entry: TwoNConfigEntry
     capabilities: TwoNCapabilities
+    # Set at setup: real-time events are on and the device reports events.
+    events_enabled: bool = False
 
     def __init__(
         self, hass: HomeAssistant, entry: TwoNConfigEntry, client: TwoNClient

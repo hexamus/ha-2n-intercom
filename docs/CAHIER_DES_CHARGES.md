@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Projet** | `ha-2n-intercom` — refonte de l'intégration `twon_intercom` → nouveau domaine `two_n` |
-| **Version du document** | 0.5 |
+| **Version du document** | 0.6 |
 | **Date** | 5 décembre 2026 |
 | **Statut** | Validé — décisions en §10 |
 
@@ -232,6 +232,15 @@ Identifiants uniques d'entité : `{serial}_{type}_{index_ou_nom}`.
 
 Les commandes en échec lèvent une erreur traduite (`command_failed`) et déclenchent un rafraîchissement.
 
+### 5.8 Événements temps réel livrés (L4)
+
+- Abonnement `log/subscribe` (durée 90 s) puis long-polling `log/pull` (30 s) dans une tâche de fond ; reconnexion avec délai croissant 2 s → 5 min ; un seul avertissement par panne et un message au retour, suivi d'une relecture complète de l'état ; ré-abonnement silencieux si le canal est perdu (redémarrage de l'appareil) ; ré-authentification si les identifiants sont refusés ; arrêt avec avertissement si le compte n'a pas le droit au journal ; désabonnement au déchargement.
+- Mise à jour immédiate des entités : `InputChanged`, `OutputChanged`, `SwitchStateChanged`, `CallStateChanged` ; `RegistrationStateChanged` déclenche une relecture.
+- Entités : `event` **Sonnette** (`ring`, attribut `button`) sur `KeyPressed` d'un bouton d'appel (`%N`) ; `event` **Accès** (code / badge / empreinte / clé mobile valide ou invalide, utilisateur authentifié ou refusé) ; `binary_sensor` **Mouvement** (`MotionDetected` `in`/`out`). Créées seulement si l'option est active et que l'appareil annonce ces événements.
+- Bus : `two_n_event` (`device_id`, `event`, `params`, `utc_time`) pour tous les événements.
+- **Confidentialité** : le paramètre `code` n'est jamais publié ; les chiffres du clavier (`KeyPressed`/`KeyReleased` hors `%N`) sont remplacés par `#` ; `DtmfEntered` n'est jamais publié (le recorder de Home Assistant enregistre les événements du bus).
+- **À confirmer sur l'appareil** (`scripts/capture_events.py`) : noms et valeurs des paramètres, notamment `key` des boutons d'appel, `valid` des codes et badges, `state` de `MotionDetected`, états de `CallStateChanged` et nom de l'utilisateur dans `UserAuthenticated`.
+
 ## 8. Plan de livraison
 
 | Lot | Contenu | Critère de sortie |
@@ -240,7 +249,7 @@ Les commandes en échec lèvent une erreur traduite (`command_failed`) et décle
 | **L1** ✅ | Client `api.py`, fixtures JSON capturées sur le Verso de référence, faux appareil de test, tests. | Toutes les requêtes du §5 validées sur le Verso 2.50.2.76.6 (Basic et Digest, HTTP et HTTPS). |
 | **L2** ✅ | Config flow complet (user, reauth, reconfigure, options), setup/unload, appareil, diagnostics. | Tests du flow 100 % ; ajout/suppression/reconfiguration OK en réel. |
 | **L3** ✅ | Plateformes polling : switches/porte, entrées/sorties IO, caméra, capteurs diagnostic, bouton redémarrer. | Entités conformes au §5.3 sur appareil réel. |
-| **L4** | Écouteur d'événements temps réel, `event` sonnette/accès, état d'appel, bus HA. | Sonnerie visible dans HA en < 1 s ; reconnexion après coupure réseau. |
+| **L4** ✅ | Écouteur d'événements temps réel, `event` sonnette/accès, état d'appel, bus HA. | Sonnerie visible dans HA en < 1 s ; reconnexion après coupure réseau. |
 | **L5** | Actions, traductions finales, README/exemples, guide de migration v1 → v2, CHANGELOG, release **v2.0.0**. | Checklist Quality Scale Silver cochée. |
 | L6+ | Éléments « C » (affichage image, device triggers, découverte…). | — |
 

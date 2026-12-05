@@ -16,6 +16,14 @@
         "default": "mdi:door-open"
       }
     },
+    "event": {
+      "doorbell": {
+        "default": "mdi:doorbell"
+      },
+      "access": {
+        "default": "mdi:card-account-details"
+      }
+    },
     "sensor": {
       "call_state": {
         "default": "mdi:phone",

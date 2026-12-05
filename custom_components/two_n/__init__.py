@@ -11,8 +11,9 @@ from homeassistant.helpers import device_registry as dr, issue_registry as ir
 
 from .api import Protocol, TwoNError
 from .connection import async_detect_device, create_client
-from .const import DOMAIN, MANUFACTURER
+from .const import CONF_ENABLE_EVENTS, DEFAULT_ENABLE_EVENTS, DOMAIN, MANUFACTURER
 from .coordinator import TwoNConfigEntry, TwoNCoordinator
+from .events import TwoNEventListener
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -20,6 +21,7 @@ PLATFORMS: list[Platform] = [
     Platform.BINARY_SENSOR,
     Platform.BUTTON,
     Platform.CAMERA,
+    Platform.EVENT,
     Platform.SENSOR,
     Platform.SWITCH,
 ]
@@ -61,8 +63,16 @@ async def async_setup_entry(hass: HomeAssistant, entry: TwoNConfigEntry) -> bool
         configuration_url=str(client.config.base_url),
     )
 
+    coordinator.events_enabled = bool(caps.events) and entry.options.get(
+        CONF_ENABLE_EVENTS, DEFAULT_ENABLE_EVENTS
+    )
     entry.runtime_data = coordinator
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+
+    if coordinator.events_enabled:
+        listener = TwoNEventListener(hass, entry, coordinator)
+        listener.async_start()
+        entry.async_on_unload(listener.async_stop)
     return True
 
 

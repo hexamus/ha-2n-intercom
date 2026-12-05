@@ -72,6 +72,10 @@ async def test_entities_from_reference_device(
         "sip_1": "sensor",
         "sip_2": "sensor",
         "camera": "camera",
+        # Real-time events (on by default)
+        "doorbell": "event",
+        "access": "event",
+        "motion": "binary_sensor",
     }
 
     assert hass.states.get(_entity_id(hass, BUTTON, "switch_1_open")).name == (

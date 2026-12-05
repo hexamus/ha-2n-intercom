@@ -104,11 +104,57 @@
       },
       "tamper": {
         "name": "Sabotage {port}"
+      },
+      "motion": {
+        "name": "Mouvement"
       }
     },
     "button": {
       "open": {
         "name": "Ouvrir (commutateur {switch})"
+      }
+    },
+    "event": {
+      "doorbell": {
+        "name": "Sonnette",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "ring": "Sonnerie"
+            }
+          },
+          "button": {
+            "name": "Bouton"
+          }
+        }
+      },
+      "access": {
+        "name": "Accès",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "code_valid": "Code valide",
+              "code_invalid": "Code invalide",
+              "card_valid": "Badge valide",
+              "card_invalid": "Badge invalide",
+              "fingerprint_valid": "Empreinte valide",
+              "fingerprint_invalid": "Empreinte invalide",
+              "mobile_key_valid": "Clé mobile valide",
+              "mobile_key_invalid": "Clé mobile invalide",
+              "user_authenticated": "Utilisateur authentifié",
+              "user_rejected": "Utilisateur refusé"
+            }
+          },
+          "direction": {
+            "name": "Sens"
+          },
+          "reader": {
+            "name": "Lecteur"
+          },
+          "user": {
+            "name": "Utilisateur"
+          }
+        }
       }
     },
     "sensor": {

@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Generator
+import copy
 from dataclasses import dataclass, field
 import json
 from pathlib import Path
@@ -54,7 +56,17 @@ RESULTS: dict[str, Any] = {
     "dial": {"session": 1},
     "answer": None,
     "hangup": None,
+    # Event log; log_pull is wired to the client's event queue below.
+    "log_subscribe": 7,
+    "log_unsubscribe": None,
 }
+
+
+def _copy_of_return_value(method: AsyncMock) -> Any:
+    def side_effect(*args: Any, **kwargs: Any) -> Any:
+        return copy.deepcopy(method.return_value)
+
+    return side_effect
 
 
 @dataclass
@@ -78,7 +90,24 @@ class FakeClients:
                 effect = self.info_errors.get(config.protocol)
             if name == "validate_credentials" and effect is None:
                 effect = self.auth_errors.get(config.auth_method)
-            setattr(client, name, AsyncMock(return_value=result, side_effect=effect))
+            method = AsyncMock(return_value=result)
+            # Hand out a copy each time, like a real request would, so that
+            # events mutating the state never leak into later tests.
+            method.side_effect = effect or _copy_of_return_value(method)
+            setattr(client, name, method)
+        # Each item put in ``client.events`` is one log_pull answer (a list of
+        # events) or an exception to raise; log_pull waits when it is empty.
+        client.events = asyncio.Queue()
+
+        async def log_pull(channel: int, wait: int = 0) -> list[dict[str, Any]]:
+            item = await client.events.get()
+            if isinstance(item, BaseException):
+                raise item
+            return item
+
+        client.log_pull = AsyncMock(
+            side_effect=self.side_effects.get("log_pull", log_pull)
+        )
         self.created.append(client)
         return client
 

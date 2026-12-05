@@ -22,6 +22,10 @@ and the project uses [Semantic Versioning](https://semver.org/).
   switch activity, inputs and tamper, bistable switches, outputs (disabled by
   default), call state, SIP registration, last boot, camera with snapshots
   and optional RTSP stream.
+- Real-time events from the device event log: instant updates of inputs,
+  outputs, switches and calls; doorbell and access event entities; motion
+  sensor; every event fired on the bus as `two_n_event`, with PIN codes and
+  keypad digits masked.
 - Own 2N HTTP API client, validated on a 2N IP Verso (firmware 2.50.2.76.6).
 
 ### Removed

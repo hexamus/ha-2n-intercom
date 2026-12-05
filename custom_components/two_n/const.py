@@ -19,3 +19,7 @@ DEFAULT_ENABLE_RTSP: Final = False
 
 # Fallback polling period when the options are not set yet.
 DEFAULT_UPDATE_INTERVAL: Final = timedelta(seconds=DEFAULT_SCAN_INTERVAL)
+
+# Real-time events
+EVENT_TWO_N: Final = "two_n_event"
+SIGNAL_EVENT: Final = "two_n_event_{}"

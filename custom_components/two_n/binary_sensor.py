@@ -2,14 +2,18 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 from homeassistant.components.binary_sensor import (
     BinarySensorDeviceClass,
     BinarySensorEntity,
 )
 from homeassistant.const import EntityCategory
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
+from .const import SIGNAL_EVENT
 from .coordinator import TwoNConfigEntry, TwoNCoordinator
 from .entity import TwoNEntity
 
@@ -34,6 +38,8 @@ async def async_setup_entry(
         for port in caps.ports or []
         if port.get("type") == "input"
     ]
+    if coordinator.events_enabled and caps.has_event("MotionDetected"):
+        entities.append(TwoNMotionSensor(coordinator))
     async_add_entities(entities)
 
 
@@ -83,3 +89,32 @@ class TwoNInputSensor(TwoNEntity, BinarySensorEntity):
     def is_on(self) -> bool:
         """Whether the input is active."""
         return bool(self.coordinator.data.ports[self._port].get("state"))
+
+
+class TwoNMotionSensor(TwoNEntity, BinarySensorEntity):
+    """Camera motion detection, from real-time events only."""
+
+    _attr_translation_key = "motion"
+    _attr_device_class = BinarySensorDeviceClass.MOTION
+    _attr_is_on = False
+
+    def __init__(self, coordinator: TwoNCoordinator) -> None:
+        """Create the sensor."""
+        super().__init__(coordinator, "motion")
+
+    async def async_added_to_hass(self) -> None:
+        """Listen to device events."""
+        await super().async_added_to_hass()
+        self.async_on_remove(
+            async_dispatcher_connect(
+                self.hass,
+                SIGNAL_EVENT.format(self.coordinator.config_entry.entry_id),
+                self._async_device_event,
+            )
+        )
+
+    @callback
+    def _async_device_event(self, name: str, params: dict[str, Any]) -> None:
+        if name == "MotionDetected" and params.get("state") in ("in", "out"):
+            self._attr_is_on = params["state"] == "in"
+            self.async_write_ha_state()
