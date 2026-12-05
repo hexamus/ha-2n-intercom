@@ -4,8 +4,9 @@ Usage:
     python scripts/probe_device.py HOST[:PORT] CREDENTIALS_FILE
 
 CREDENTIALS_FILE holds ``user:password`` on one line. Only GET requests on
-read endpoints are sent; nothing on the device is changed. The output shows
-results and counts, never serial numbers, MAC addresses or SIP numbers.
+read endpoints are sent, over HTTPS only; nothing on the device is changed.
+The output shows results and counts, never serial numbers, MAC addresses or
+SIP numbers.
 """
 
 from __future__ import annotations
@@ -95,7 +96,7 @@ async def main() -> None:
     host, cred_file = sys.argv[1], Path(sys.argv[2]).expanduser()
     user, _, password = cred_file.read_text().strip().partition(":")
     async with aiohttp.ClientSession() as session:
-        for protocol in ("https", "http"):
+        for protocol in ("https",):
             for auth in ("digest", "basic"):
                 await probe(session, host, user, password, protocol, auth)
 
