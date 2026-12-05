@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Projet** | `ha-2n-intercom` — refonte de l'intégration `twon_intercom` → nouveau domaine `two_n` |
-| **Version du document** | 0.2 |
+| **Version du document** | 0.3 |
 | **Date** | 5 décembre 2026 |
 | **Statut** | Validé — décisions en §10 |
 
@@ -179,8 +179,8 @@ Les erreurs d'API sont remontées à l'utilisateur via `HomeAssistantError` trad
 |---|---|
 | ENF-01 | Compatibilité : Home Assistant stable courante et les 2 précédentes (au 5/12/2026 : **≥ 2026.10**) ; Python de la version HA courante. Version minimale déclarée dans `hacs.json`. |
 | ENF-02 | 100 % asynchrone ; session HTTP fournie par HA (`async_get_clientsession` / `async_create_clientsession` si SSL non vérifié). |
-| ENF-03 | **Client API découplé** de Home Assistant : la bibliothèque **`py2n`** (PyPI, MIT) est utilisée pour la communication ; les manques (§10, Q4) sont comblés dans un module `api.py` mince, puis proposés en amont à `py2n`. |
-| ENF-04 | Exceptions typées, basées sur celles de `py2n` (`DeviceConnectionError`, `DeviceApiError(ApiError)`, `DeviceUnsupportedError`) et converties en `ConfigEntryNotReady` / `ConfigEntryAuthFailed` / `HomeAssistantError`. Pas de `except Exception` hors points de frontière documentés. |
+| ENF-03 | **Client API découplé** de Home Assistant : module `api.py` sans import `homeassistant`, testé seul contre un faux appareil reproduisant le Verso de référence ; publiable plus tard comme bibliothèque PyPI. `py2n` n'est pas retenu (§10.1). |
+| ENF-04 | Exceptions typées (`TwoNConnectionError`, `TwoNAuthError`, `TwoNPermissionError`, `TwoNNotSupportedError`, `TwoNApiError(code)`, `TwoNInvalidResponseError`), converties en `ConfigEntryNotReady` / `ConfigEntryAuthFailed` / `HomeAssistantError`. Pas de `except Exception` hors points de frontière documentés. |
 | ENF-05 | Typage complet (`mypy --strict` sur le client, `mypy` sur l'intégration), lint/format `ruff`. |
 | ENF-06 | Tests `pytest-homeassistant-custom-component` : config flow (tous chemins, y compris reauth/reconfigure), setup/unload, chaque plateforme, actions, écouteur d'événements, diagnostics (snapshot). Couverture ≥ 90 %. Fixtures JSON réelles par endpoint. |
 | ENF-07 | CI GitHub Actions : `hassfest`, validation HACS, ruff, mypy, pytest sur chaque PR. |
@@ -196,7 +196,7 @@ Les erreurs d'API sont remontées à l'utilisateur via `HomeAssistantError` trad
 custom_components/two_n/
 ├── __init__.py          # async_setup (actions), async_setup_entry / unload, runtime_data
 ├── const.py             # DOMAIN, clés de config, valeurs par défaut
-├── api.py               # compléments à py2n : snapshot caméra, call/*, switch trigger, détection auth
+├── api.py               # client 2N : transport, auth Basic/Digest, erreurs typées
 ├── coordinator.py       # DataUpdateCoordinator (statuts périodiques)
 ├── events.py            # TwoNEventListener (log/subscribe + log/pull, backoff)
 ├── entity.py            # TwoNEntity de base (device_info, unique_id, disponibilité)
@@ -211,7 +211,7 @@ tests/
 └── test_*.py
 ```
 
-Données d'exécution : `entry.runtime_data = TwoNData(device: Py2NDevice, coordinator, listener)`.
+Données d'exécution : `entry.runtime_data = TwoNData(client: TwoNClient, coordinator, listener)`.
 Identifiants uniques d'entité : `{serial}_{type}_{index_ou_nom}`.
 
 ## 8. Plan de livraison
@@ -219,7 +219,7 @@ Identifiants uniques d'entité : `{serial}_{type}_{index_ou_nom}`.
 | Lot | Contenu | Critère de sortie |
 |---|---|---|
 | **L0** | Socle : nettoyage du dépôt, LICENSE, CI (hassfest, HACS, ruff, mypy, pytest), squelette des fichiers. | CI verte sur un squelette vide. |
-| **L1** | Intégration de `py2n` + module `api.py` (compléments), fixtures JSON capturées sur le Verso de référence, tests. | Toutes les requêtes du §5 validées sur le Verso 2.50.2.76.6 (Basic et Digest, HTTP et HTTPS). |
+| **L1** | Client `api.py`, fixtures JSON capturées sur le Verso de référence, faux appareil de test, tests. | Toutes les requêtes du §5 validées sur le Verso 2.50.2.76.6 (Basic et Digest, HTTP et HTTPS). |
 | **L2** | Config flow complet (user, reauth, reconfigure, options), setup/unload, appareil, diagnostics. | Tests du flow 100 % ; ajout/suppression/reconfiguration OK en réel. |
 | **L3** | Plateformes polling : switches/porte, entrées/sorties IO, caméra, capteurs diagnostic, bouton redémarrer. | Entités conformes au §5.3 sur appareil réel. |
 | **L4** | Écouteur d'événements temps réel, `event` sonnette/accès, état d'appel, bus HA. | Sonnerie visible dans HA en < 1 s ; reconnexion après coupure réseau. |
@@ -243,22 +243,34 @@ Identifiants uniques d'entité : `{serial}_{type}_{index_ou_nom}`.
 | Q1 | **Domaine** | Nouveau domaine **`two_n`** (au plus près de la marque « 2N » ; un domaine ne peut pas commencer par un chiffre). Nom affiché : « 2N ». Vérifié libre dans Home Assistant core 2026.12. |
 | Q2 | **Compatibilité v1** | Rupture assumée : pas de migration automatique des entités. Un **guide de migration** décrit la correspondance des entités et actions pour corriger les automatisations. L'ancien dossier `twon_intercom` est supprimé ; l'utilisateur retire l'ancienne intégration puis ajoute la nouvelle. |
 | Q3 | **Gâche** | `button` « Ouvrir » pour les switches monostables ; `lock` seulement pour les switches bistables configurés en serrure ; `switch` pour les autres bistables. |
-| Q4 | **Bibliothèque** | **`py2n`** (0.6.0, MIT, aiohttp ≥ 3.12, Digest via `aiohttp.DigestAuthMiddleware`). Version épinglée dans `manifest.json`. |
+| Q4 | **Bibliothèque** | Retenue initialement : `py2n` 0.6.0. **Révisé en L1** après essais sur le Verso : client maison `api.py` (voir §10.1). |
 | Q5 | **Matériel de test** | 2N IP Verso, firmware **2.50.2.76.6**. |
 | Q6 | **Langue** | Code, commentaires et docstrings en anglais ; documentation utilisateur FR + EN. |
 | Q7 | **Version HA minimale** | 2026.10 (stable courante 2026.12 − 2). |
 
-### 10.1 Évaluation de `py2n` 0.6.0 — manques à combler
+### 10.1 Évaluation de `py2n` 0.6.0 et choix d'un client maison (L1)
 
-| Manque | Contournement dans `api.py` | Contribution amont |
-|---|---|---|
-| Pas de `call/status`, `dial`, `answer`, `hangup` | `Py2NDevice.api_request()` | Oui |
-| Pas de `phone/status`, `camera/caps` | `api_request()` | Oui |
-| `camera/snapshot` impossible : `api_request()` exige une réponse JSON | Requête aiohttp directe réutilisant l'auth de `Py2NConnectionData` | Oui (méthode binaire) |
-| `set_switch()` ne gère que `on`/`off` (pas `trigger`, `lock`, `unlock`) | `api_request("switch/ctrl?…&action=trigger")` | Oui |
-| Pas de port HTTP explicite | Passer `hôte:port` dans `host` | — |
-| HTTP 401 non distingué (levé en `DeviceUnsupportedError` à cause du content-type) | Tester le statut HTTP avant de déléguer, ou à la validation du config flow | Oui |
-| Bibliothèque annoncée « en développement », peu de tests | Épingler la version, couvrir nos usages par nos propres tests | — |
+Constats faits avec les réponses réelles du Verso 2.50.2.76.6 :
+
+| Constat | Conséquence |
+|---|---|
+| Le Verso renvoie **deux** en-têtes `WWW-Authenticate` sur un 401, **Basic en premier**, puis Digest. `aiohttp.DigestAuthMiddleware` (utilisé par `py2n`) ne lit que le premier. | Le Digest de `py2n` ne s'authentifie jamais sur cet appareil. |
+| Le realm Digest change selon le groupe de droits de l'endpoint (`HTTP API (1/00000001)`, `(2/00000100)`…). | Il faut rejouer la requête à chaque changement de realm. |
+| `api_request()` de `py2n` lit `result["switches"]` quand une réponse n'a pas de `result` (cas des commandes, qui répondent `{"success": true}`). | `KeyError` sur les actions. |
+| `api_request()` exige une réponse JSON. | Impossible de récupérer l'image de la caméra. |
+| Pas de port explicite, pas de `call/*`, pas d'action `trigger`/`lock`, code non typé, peu testé. | Beaucoup de contournements. |
+
+Décision : **client maison** `api.py` (≈ 450 lignes, typé strict, 97 % de couverture),
+avec sa propre prise en charge du Digest (tous les en-têtes, realm par groupe, MD5 `qop=auth`).
+Le défaut d'aiohttp pourra être signalé en amont.
+
+### 10.2 Comportement observé sur le Verso de référence
+
+- `/api/system/info` est **public** (200 même avec un mauvais mot de passe) : la validation des identifiants se fait sur `/api/system/status`.
+- Sans identifiants ou avec un mauvais mot de passe : HTTP 401, corps `{"success": false, "error": {"code": 9}}`.
+- Erreurs applicatives possibles avec HTTP 200 (`/api/audio/caps` → code 2).
+- HTTPS (certificat auto-signé) et HTTP actifs ; Basic et Digest acceptés.
+- Switches 1 et 2 actifs, monostables ; ports `relay1`, `output1`, `led_secured`, `Wiegand.output1` (sorties), `input1`, `Wiegand.input1`, `Wiegand.tamper` (entrées) ; aucun écran ; 52 types d'événements.
 
 ## Annexe A — Endpoints API 2N utilisés
 

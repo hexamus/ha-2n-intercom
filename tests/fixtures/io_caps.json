@@ -1,0 +1,35 @@
+{
+  "success": true,
+  "result": {
+    "ports": [
+      {
+        "port": "led_secured",
+        "type": "output"
+      },
+      {
+        "port": "relay1",
+        "type": "output"
+      },
+      {
+        "port": "output1",
+        "type": "output"
+      },
+      {
+        "port": "input1",
+        "type": "input"
+      },
+      {
+        "port": "Wiegand.output1",
+        "type": "output"
+      },
+      {
+        "port": "Wiegand.input1",
+        "type": "input"
+      },
+      {
+        "port": "Wiegand.tamper",
+        "type": "input"
+      }
+    ]
+  }
+}

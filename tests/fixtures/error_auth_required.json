@@ -1,0 +1,7 @@
+{
+  "success": false,
+  "error": {
+    "code": 9,
+    "description": "authorization required"
+  }
+}

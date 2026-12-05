@@ -1,0 +1,31 @@
+{
+  "success": true,
+  "result": {
+    "switches": [
+      {
+        "switch": 1,
+        "active": false,
+        "locked": false,
+        "held": false
+      },
+      {
+        "switch": 2,
+        "active": false,
+        "locked": false,
+        "held": false
+      },
+      {
+        "switch": 3,
+        "active": false,
+        "locked": false,
+        "held": false
+      },
+      {
+        "switch": 4,
+        "active": false,
+        "locked": false,
+        "held": false
+      }
+    ]
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "success": true,
+  "result": {
+    "devType": "2-14-0-0",
+    "variant": "2N IP Verso",
+    "variantId": 14,
+    "customerId": 0,
+    "serialNumber": "54-0000-0000",
+    "macAddr": "7c-1e-b3-00-00-00",
+    "hwVersion": "570v8",
+    "swVersion": "2.50.2.76.6",
+    "buildType": "release",
+    "firmwarePackage": "verso",
+    "deviceName": "2N IP Verso",
+    "bootUuid": "00000000-0000-0000-0000-000000000000"
+  }
+}

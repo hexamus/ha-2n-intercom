@@ -1,0 +1,46 @@
+{
+  "success": true,
+  "result": {
+    "accounts": [
+      {
+        "account": 1,
+        "accountType": "general",
+        "enabled": false,
+        "sipNumber": "REDACTED",
+        "registrationEnabled": true,
+        "registered": false
+      },
+      {
+        "account": 2,
+        "accountType": "general",
+        "enabled": true,
+        "sipNumber": "REDACTED",
+        "registrationEnabled": true,
+        "registered": true,
+        "registerTime": 1796471220
+      },
+      {
+        "account": 3,
+        "accountType": "general",
+        "enabled": false,
+        "sipNumber": "REDACTED",
+        "registrationEnabled": false,
+        "registered": false
+      },
+      {
+        "account": 4,
+        "accountType": "general",
+        "enabled": false,
+        "sipNumber": "REDACTED",
+        "registrationEnabled": false,
+        "registered": false
+      },
+      {
+        "account": 5,
+        "accountType": "local",
+        "enabled": true,
+        "sipNumber": "Portier"
+      }
+    ]
+  }
+}
