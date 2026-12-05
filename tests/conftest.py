@@ -47,6 +47,13 @@ RESULTS: dict[str, Any] = {
     "get_phone_status": load("phone_status")["accounts"],
     "get_log_caps": load("log_caps")["events"],
     "get_snapshot": b"\xff\xd8jpeg\xff\xd9",
+    # Commands
+    "control_switch": None,
+    "set_output": None,
+    "restart": None,
+    "dial": {"session": 1},
+    "answer": None,
+    "hangup": None,
 }
 
 

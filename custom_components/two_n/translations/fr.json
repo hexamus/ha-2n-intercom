@@ -89,6 +89,70 @@
     },
     "wrong_device": {
       "message": "L'appareil à l'adresse {host} n'est pas l'appareil 2N configuré."
+    },
+    "command_failed": {
+      "message": "L'appareil 2N a refusé ou n'a pas exécuté la commande : {error}"
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "switch_active": {
+        "name": "Commutateur {switch} actif"
+      },
+      "input": {
+        "name": "Entrée {port}"
+      },
+      "tamper": {
+        "name": "Sabotage {port}"
+      }
+    },
+    "button": {
+      "open": {
+        "name": "Ouvrir (commutateur {switch})"
+      }
+    },
+    "sensor": {
+      "boot_time": {
+        "name": "Dernier démarrage"
+      },
+      "call_state": {
+        "name": "Appel",
+        "state": {
+          "idle": "Au repos",
+          "connecting": "Connexion",
+          "ringing": "Sonnerie",
+          "connected": "En communication",
+          "other": "Autre"
+        },
+        "state_attributes": {
+          "direction": {
+            "name": "Sens",
+            "state": {
+              "incoming": "Entrant",
+              "outgoing": "Sortant"
+            }
+          },
+          "session": {
+            "name": "Session"
+          }
+        }
+      },
+      "sip_registration": {
+        "name": "Compte SIP {account}",
+        "state": {
+          "registered": "Enregistré",
+          "unregistered": "Non enregistré",
+          "disabled": "Désactivé"
+        }
+      }
+    },
+    "switch": {
+      "switch": {
+        "name": "Commutateur {switch}"
+      },
+      "output": {
+        "name": "Sortie {port}"
+      }
     }
   }
 }

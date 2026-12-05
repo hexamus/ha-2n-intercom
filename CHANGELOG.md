@@ -18,6 +18,10 @@ and the project uses [Semantic Versioning](https://semver.org/).
 - A Repairs warning while a device is only reachable over plain HTTP; the
   integration switches to HTTPS by itself once the device offers it.
 - Diagnostics with personal data removed.
+- Entities: door opening buttons for monostable switches, restart button,
+  switch activity, inputs and tamper, bistable switches, outputs (disabled by
+  default), call state, SIP registration, last boot, camera with snapshots
+  and optional RTSP stream.
 - Own 2N HTTP API client, validated on a 2N IP Verso (firmware 2.50.2.76.6).
 
 ### Removed

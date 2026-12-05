@@ -1,0 +1,46 @@
+{
+  "entity": {
+    "binary_sensor": {
+      "switch_active": {
+        "default": "mdi:electric-switch",
+        "state": {
+          "on": "mdi:electric-switch-closed"
+        }
+      },
+      "input": {
+        "default": "mdi:import"
+      }
+    },
+    "button": {
+      "open": {
+        "default": "mdi:door-open"
+      }
+    },
+    "sensor": {
+      "call_state": {
+        "default": "mdi:phone",
+        "state": {
+          "idle": "mdi:phone-hangup",
+          "connecting": "mdi:phone-outgoing",
+          "ringing": "mdi:phone-ring",
+          "connected": "mdi:phone-in-talk"
+        }
+      },
+      "sip_registration": {
+        "default": "mdi:phone-check",
+        "state": {
+          "unregistered": "mdi:phone-alert",
+          "disabled": "mdi:phone-off"
+        }
+      }
+    },
+    "switch": {
+      "switch": {
+        "default": "mdi:electric-switch"
+      },
+      "output": {
+        "default": "mdi:export"
+      }
+    }
+  }
+}

@@ -1,3 +1,4 @@
 pytest-homeassistant-custom-component==0.13.375
 ruff
 mypy
+PyTurboJPEG==1.8.3

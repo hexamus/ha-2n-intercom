@@ -89,6 +89,70 @@
     },
     "wrong_device": {
       "message": "The device at {host} is not the configured 2N device."
+    },
+    "command_failed": {
+      "message": "The 2N device refused or did not complete the command: {error}"
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "switch_active": {
+        "name": "Switch {switch} active"
+      },
+      "input": {
+        "name": "Input {port}"
+      },
+      "tamper": {
+        "name": "Tamper {port}"
+      }
+    },
+    "button": {
+      "open": {
+        "name": "Open (switch {switch})"
+      }
+    },
+    "sensor": {
+      "boot_time": {
+        "name": "Last boot"
+      },
+      "call_state": {
+        "name": "Call",
+        "state": {
+          "idle": "Idle",
+          "connecting": "Connecting",
+          "ringing": "Ringing",
+          "connected": "Connected",
+          "other": "Other"
+        },
+        "state_attributes": {
+          "direction": {
+            "name": "Direction",
+            "state": {
+              "incoming": "Incoming",
+              "outgoing": "Outgoing"
+            }
+          },
+          "session": {
+            "name": "Session"
+          }
+        }
+      },
+      "sip_registration": {
+        "name": "SIP account {account}",
+        "state": {
+          "registered": "Registered",
+          "unregistered": "Not registered",
+          "disabled": "Disabled"
+        }
+      }
+    },
+    "switch": {
+      "switch": {
+        "name": "Switch {switch}"
+      },
+      "output": {
+        "name": "Output {port}"
+      }
     }
   }
 }

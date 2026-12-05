@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Projet** | `ha-2n-intercom` — refonte de l'intégration `twon_intercom` → nouveau domaine `two_n` |
-| **Version du document** | 0.4 |
+| **Version du document** | 0.5 |
 | **Date** | 5 décembre 2026 |
 | **Statut** | Validé — décisions en §10 |
 
@@ -214,6 +214,24 @@ tests/
 Données d'exécution : `entry.runtime_data = TwoNData(client: TwoNClient, coordinator, listener)`.
 Identifiants uniques d'entité : `{serial}_{type}_{index_ou_nom}`.
 
+### 5.7 Entités livrées (L3) sur le Verso de référence
+
+| Entité | Clé | Remarque |
+|---|---|---|
+| `button` Ouvrir (commutateur 1, 2) | `switch_N_open` | Switches activés et monostables |
+| `button` Redémarrer | `restart` | Catégorie configuration |
+| `binary_sensor` Commutateur N actif | `switch_N_active` | Tous les switches activés |
+| `binary_sensor` Entrée `input1`, `Wiegand.input1` | `io_<port>` | |
+| `binary_sensor` Sabotage `Wiegand.tamper` | `io_Wiegand.tamper` | Classe `tamper`, diagnostic. **À vérifier** : le Verso renvoie `state: 1` au repos dans la capture ; si 1 signifie « fermé », l'état devra être inversé. |
+| `switch` Sortie `relay1`, `output1`, `led_secured`, `Wiegand.output1` | `io_<port>` | **Désactivées par défaut** : piloter une sortie à la main contourne la logique des switches 2N |
+| `switch` Commutateur N | `switch_N` | Switches bistables seulement (aucun sur le Verso de référence) |
+| `sensor` Appel | `call_state` | Enum : `idle`, `connecting`, `ringing`, `connected`, `other` ; attributs `direction`, `session` (jamais le correspondant) |
+| `sensor` Compte SIP N | `sip_N` | Comptes avec enregistrement activé ; désactivé par défaut si le compte l'est |
+| `sensor` Dernier démarrage | `boot_time` | Horodatage, diagnostic, stable malgré la dérive d'horloge |
+| `camera` | `camera` | Instantané à la résolution supportée la plus proche (640×480 par défaut) ; flux `rtsp://…:554/h264_stream` si l'option RTSP est active |
+
+Les commandes en échec lèvent une erreur traduite (`command_failed`) et déclenchent un rafraîchissement.
+
 ## 8. Plan de livraison
 
 | Lot | Contenu | Critère de sortie |
@@ -221,7 +239,7 @@ Identifiants uniques d'entité : `{serial}_{type}_{index_ou_nom}`.
 | **L0** ✅ | Socle : nettoyage du dépôt, LICENSE, CI (hassfest, HACS, ruff, mypy, pytest), squelette des fichiers. | CI verte sur un squelette vide. |
 | **L1** ✅ | Client `api.py`, fixtures JSON capturées sur le Verso de référence, faux appareil de test, tests. | Toutes les requêtes du §5 validées sur le Verso 2.50.2.76.6 (Basic et Digest, HTTP et HTTPS). |
 | **L2** ✅ | Config flow complet (user, reauth, reconfigure, options), setup/unload, appareil, diagnostics. | Tests du flow 100 % ; ajout/suppression/reconfiguration OK en réel. |
-| **L3** | Plateformes polling : switches/porte, entrées/sorties IO, caméra, capteurs diagnostic, bouton redémarrer. | Entités conformes au §5.3 sur appareil réel. |
+| **L3** ✅ | Plateformes polling : switches/porte, entrées/sorties IO, caméra, capteurs diagnostic, bouton redémarrer. | Entités conformes au §5.3 sur appareil réel. |
 | **L4** | Écouteur d'événements temps réel, `event` sonnette/accès, état d'appel, bus HA. | Sonnerie visible dans HA en < 1 s ; reconnexion après coupure réseau. |
 | **L5** | Actions, traductions finales, README/exemples, guide de migration v1 → v2, CHANGELOG, release **v2.0.0**. | Checklist Quality Scale Silver cochée. |
 | L6+ | Éléments « C » (affichage image, device triggers, découverte…). | — |
@@ -242,7 +260,7 @@ Identifiants uniques d'entité : `{serial}_{type}_{index_ou_nom}`.
 |---|---|---|
 | Q1 | **Domaine** | Nouveau domaine **`two_n`** (au plus près de la marque « 2N » ; un domaine ne peut pas commencer par un chiffre). Nom affiché : « 2N ». Vérifié libre dans Home Assistant core 2026.12. |
 | Q2 | **Compatibilité v1** | Rupture assumée : pas de migration automatique des entités. Un **guide de migration** décrit la correspondance des entités et actions pour corriger les automatisations. L'ancien dossier `twon_intercom` est supprimé ; l'utilisateur retire l'ancienne intégration puis ajoute la nouvelle. |
-| Q3 | **Gâche** | `button` « Ouvrir » pour les switches monostables ; `lock` seulement pour les switches bistables configurés en serrure ; `switch` pour les autres bistables. |
+| Q3 | **Gâche** | `button` « Ouvrir » (action `trigger`) pour les switches monostables ; `switch` pour les bistables. L'entité `lock` est reportée : le Verso de référence ne renvoie que `type: normal` et aucun moyen fiable de reconnaître une serrure n'a été observé. |
 | Q4 | **Bibliothèque** | Retenue initialement : `py2n` 0.6.0. **Révisé en L1** après essais sur le Verso : client maison `api.py` (voir §10.1). |
 | Q5 | **Matériel de test** | 2N IP Verso, firmware **2.50.2.76.6**. |
 | Q6 | **Langue** | Code, commentaires et docstrings en anglais ; documentation utilisateur FR + EN. |
