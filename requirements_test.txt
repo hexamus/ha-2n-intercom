@@ -1,0 +1,4 @@
+pytest-homeassistant-custom-component==0.13.375
+py2n==0.6.0
+ruff
+mypy
