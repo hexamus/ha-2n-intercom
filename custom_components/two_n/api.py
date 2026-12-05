@@ -86,6 +86,10 @@ class TwoNConnectionError(TwoNError):
     """The device could not be reached or did not answer in time."""
 
 
+class TwoNSSLError(TwoNConnectionError):
+    """HTTPS answered but its certificate was rejected."""
+
+
 class TwoNInvalidResponseError(TwoNError):
     """The device answered something that is not a 2N API response."""
 
@@ -318,6 +322,8 @@ class TwoNClient:
                     )
         except TimeoutError as err:
             raise TwoNConnectionError(f"Timeout while calling {endpoint}") from err
+        except aiohttp.ClientSSLError as err:
+            raise TwoNSSLError(str(err) or type(err).__name__) from err
         except aiohttp.ClientConnectionError as err:
             raise TwoNConnectionError(str(err) or type(err).__name__) from err
         except aiohttp.ClientError as err:

@@ -11,6 +11,15 @@ and the project uses [Semantic Versioning](https://semver.org/).
   remove the old integration, then add the new one. A migration guide for
   entities, actions and automations will ship with 2.0.0.
 
+### Added
+- Configuration from the UI: HTTPS first, HTTP only when HTTPS does not answer,
+  Digest or Basic detected automatically; re-authentication, reconfiguration
+  and options (polling interval, real-time events, RTSP stream).
+- A Repairs warning while a device is only reachable over plain HTTP; the
+  integration switches to HTTPS by itself once the device offers it.
+- Diagnostics with personal data removed.
+- Own 2N HTTP API client, validated on a 2N IP Verso (firmware 2.50.2.76.6).
+
 ### Removed
 - YAML configuration.
 - `display_text` action (not supported by the 2N HTTP API).

@@ -1,1 +1,94 @@
-{}
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Add a 2N device",
+        "description": "HTTPS is used whenever the device offers it; plain HTTP only if HTTPS does not answer. Use an account with the HTTP API rights you need (at least System).",
+        "data": {
+          "host": "Host",
+          "port": "Port",
+          "verify_ssl": "Verify the SSL certificate",
+          "username": "Username",
+          "password": "Password"
+        },
+        "data_description": {
+          "host": "IP address or host name of the device.",
+          "port": "Leave empty for the default port (443 for HTTPS, 80 for HTTP).",
+          "verify_ssl": "Only if the device has a certificate trusted by Home Assistant. 2N devices ship with a self-signed certificate.",
+          "username": "Account defined under Services › HTTP API › Account management.",
+          "password": "Password of that account."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Re-authenticate {title}",
+        "description": "The device rejected the credentials. Enter the current ones.",
+        "data": {
+          "username": "Username",
+          "password": "Password"
+        }
+      },
+      "reconfigure": {
+        "title": "Reconfigure the 2N device",
+        "description": "Change how Home Assistant reaches the device. The credentials are kept.",
+        "data": {
+          "host": "Host",
+          "port": "Port",
+          "verify_ssl": "Verify the SSL certificate"
+        },
+        "data_description": {
+          "host": "IP address or host name of the device.",
+          "port": "Leave empty for the default port (443 for HTTPS, 80 for HTTP).",
+          "verify_ssl": "Only if the device has a certificate trusted by Home Assistant."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Cannot reach the device over HTTPS or HTTP. Check the address and that the HTTP API is enabled.",
+      "ssl_error": "The device answered over HTTPS but its certificate was rejected. Turn off certificate verification or install a trusted certificate on the device.",
+      "not_2n_device": "The device answered, but not like a 2N HTTP API.",
+      "invalid_auth": "Invalid username or password.",
+      "insufficient_rights": "The account is valid but lacks the System right of the HTTP API.",
+      "unknown": "Unexpected error, see the logs."
+    },
+    "abort": {
+      "already_configured": "This device is already configured.",
+      "reauth_successful": "Re-authentication was successful.",
+      "reconfigure_successful": "The device was reconfigured.",
+      "wrong_device": "This address belongs to another 2N device."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "2N options",
+        "data": {
+          "scan_interval": "Polling interval",
+          "enable_events": "Real-time events",
+          "enable_rtsp": "RTSP video stream"
+        },
+        "data_description": {
+          "scan_interval": "How often the state is read when no event arrives (10 to 300 seconds).",
+          "enable_events": "Receive rings, badges, codes and input changes instantly through the device event log.",
+          "enable_rtsp": "Offer the camera's H.264 stream. The RTSP server must be enabled on the device (Services › Streaming)."
+        }
+      }
+    }
+  },
+  "issues": {
+    "insecure_http": {
+      "title": "{title} is reached over unencrypted HTTP",
+      "description": "The 2N device {title} does not answer over HTTPS, so its password and commands travel unencrypted on your network. Enable HTTPS for the HTTP API on the device (Services › HTTP API); Home Assistant switches to it automatically at the next restart."
+    }
+  },
+  "exceptions": {
+    "cannot_connect": {
+      "message": "Cannot communicate with the 2N device: {error}"
+    },
+    "invalid_auth": {
+      "message": "The 2N device rejected the credentials."
+    },
+    "wrong_device": {
+      "message": "The device at {host} is not the configured 2N device."
+    }
+  }
+}

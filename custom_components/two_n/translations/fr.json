@@ -1,1 +1,94 @@
-{}
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Ajouter un appareil 2N",
+        "description": "HTTPS est utilisé dès que l'appareil le propose ; HTTP seulement si HTTPS ne répond pas. Utilisez un compte ayant les droits de l'API HTTP nécessaires (au minimum Système).",
+        "data": {
+          "host": "Hôte",
+          "port": "Port",
+          "verify_ssl": "Vérifier le certificat SSL",
+          "username": "Nom d'utilisateur",
+          "password": "Mot de passe"
+        },
+        "data_description": {
+          "host": "Adresse IP ou nom d'hôte de l'appareil.",
+          "port": "Laissez vide pour le port par défaut (443 en HTTPS, 80 en HTTP).",
+          "verify_ssl": "Uniquement si l'appareil a un certificat reconnu par Home Assistant. Les appareils 2N sont livrés avec un certificat auto-signé.",
+          "username": "Compte défini dans Services › API HTTP › Gestion des comptes.",
+          "password": "Mot de passe de ce compte."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Réauthentifier {title}",
+        "description": "L'appareil a refusé les identifiants. Saisissez les identifiants actuels.",
+        "data": {
+          "username": "Nom d'utilisateur",
+          "password": "Mot de passe"
+        }
+      },
+      "reconfigure": {
+        "title": "Reconfigurer l'appareil 2N",
+        "description": "Modifiez la façon dont Home Assistant joint l'appareil. Les identifiants sont conservés.",
+        "data": {
+          "host": "Hôte",
+          "port": "Port",
+          "verify_ssl": "Vérifier le certificat SSL"
+        },
+        "data_description": {
+          "host": "Adresse IP ou nom d'hôte de l'appareil.",
+          "port": "Laissez vide pour le port par défaut (443 en HTTPS, 80 en HTTP).",
+          "verify_ssl": "Uniquement si l'appareil a un certificat reconnu par Home Assistant."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Impossible de joindre l'appareil en HTTPS ou en HTTP. Vérifiez l'adresse et que l'API HTTP est activée.",
+      "ssl_error": "L'appareil répond en HTTPS mais son certificat a été refusé. Désactivez la vérification du certificat ou installez un certificat reconnu sur l'appareil.",
+      "not_2n_device": "L'appareil a répondu, mais pas comme une API HTTP 2N.",
+      "invalid_auth": "Nom d'utilisateur ou mot de passe incorrect.",
+      "insufficient_rights": "Le compte est valide mais n'a pas le droit Système de l'API HTTP.",
+      "unknown": "Erreur inattendue, consultez les journaux."
+    },
+    "abort": {
+      "already_configured": "Cet appareil est déjà configuré.",
+      "reauth_successful": "Réauthentification réussie.",
+      "reconfigure_successful": "L'appareil a été reconfiguré.",
+      "wrong_device": "Cette adresse correspond à un autre appareil 2N."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Options 2N",
+        "data": {
+          "scan_interval": "Intervalle d'interrogation",
+          "enable_events": "Événements en temps réel",
+          "enable_rtsp": "Flux vidéo RTSP"
+        },
+        "data_description": {
+          "scan_interval": "Fréquence de lecture de l'état en l'absence d'événement (10 à 300 secondes).",
+          "enable_events": "Recevoir instantanément sonneries, badges, codes et changements d'entrées via le journal d'événements de l'appareil.",
+          "enable_rtsp": "Proposer le flux H.264 de la caméra. Le serveur RTSP doit être activé sur l'appareil (Services › Streaming)."
+        }
+      }
+    }
+  },
+  "issues": {
+    "insecure_http": {
+      "title": "{title} est joint en HTTP non chiffré",
+      "description": "L'appareil 2N {title} ne répond pas en HTTPS : son mot de passe et les commandes circulent en clair sur votre réseau. Activez HTTPS pour l'API HTTP sur l'appareil (Services › API HTTP) ; Home Assistant basculera automatiquement au prochain redémarrage."
+    }
+  },
+  "exceptions": {
+    "cannot_connect": {
+      "message": "Impossible de communiquer avec l'appareil 2N : {error}"
+    },
+    "invalid_auth": {
+      "message": "L'appareil 2N a refusé les identifiants."
+    },
+    "wrong_device": {
+      "message": "L'appareil à l'adresse {host} n'est pas l'appareil 2N configuré."
+    }
+  }
+}

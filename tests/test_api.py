@@ -6,6 +6,7 @@ from unittest.mock import patch
 
 import aiohttp
 from aiohttp import web
+from aiohttp.client_reqrep import ConnectionKey
 from aiohttp.test_utils import TestServer
 import pytest
 
@@ -21,6 +22,7 @@ from custom_components.two_n.api import (
     TwoNInvalidResponseError,
     TwoNNotSupportedError,
     TwoNPermissionError,
+    TwoNSSLError,
     _raise_api_error,
     parse_digest_challenge,
 )
@@ -250,3 +252,44 @@ async def test_calls_and_events(device, session) -> None:
         {"include": "new", "duration": "90", "filter": "KeyPressed,CallStateChanged"},
     ) in sent
     assert ("log/pull", {"id": "42", "timeout": "1"}) in sent
+
+
+async def test_https_certificate_rejected(socket_enabled, session) -> None:
+    """A plain-HTTP server reached over HTTPS fails the TLS handshake."""
+    fake = FakeTwoN()
+    server = TestServer(fake.app, host="127.0.0.1")
+    await server.start_server()
+    try:
+        client = TwoNClient(
+            session,
+            ConnectionConfig(
+                host="127.0.0.1",
+                port=server.port,
+                protocol=Protocol.HTTPS,
+                username=USERNAME,
+                password=PASSWORD,
+                verify_ssl=True,
+            ),
+        )
+        with pytest.raises(TwoNConnectionError):
+            await client.get_system_info()
+    finally:
+        await server.close()
+
+
+async def test_ssl_error_is_distinct(session) -> None:
+    client = TwoNClient(
+        session,
+        ConnectionConfig(host="192.0.2.10", username="u", password="p"),
+    )
+    cert_error = aiohttp.ClientConnectorCertificateError(
+        connection_key=ConnectionKey(
+            "192.0.2.10", 443, True, True, None, None, None, None
+        ),
+        certificate_error=Exception("self-signed"),
+    )
+    with (
+        patch.object(session, "request", side_effect=cert_error),
+        pytest.raises(TwoNSSLError),
+    ):
+        await client.get_system_info()

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Projet** | `ha-2n-intercom` — refonte de l'intégration `twon_intercom` → nouveau domaine `two_n` |
-| **Version du document** | 0.3 |
+| **Version du document** | 0.4 |
 | **Date** | 5 décembre 2026 |
 | **Statut** | Validé — décisions en §10 |
 
@@ -99,14 +99,14 @@ Priorité : **M** = indispensable v2.0, **S** = souhaitable v2.0, **C** = versio
 
 | ID | Exigence | Prio |
 |---|---|---|
-| EF-01 | Étape utilisateur : hôte, nom d'utilisateur, mot de passe, protocole (HTTPS par défaut / HTTP), vérification SSL (désactivée par défaut), port optionnel. | M |
+| EF-01 | Étape utilisateur : hôte, port optionnel, vérification SSL (désactivée par défaut), nom d'utilisateur, mot de passe. **Pas de choix de protocole** : HTTPS est toujours essayé en premier, HTTP seulement si HTTPS ne répond pas. Un certificat refusé ne provoque **jamais** de repli en HTTP (erreur dédiée). Une entrée restée en HTTP retente HTTPS à chaque démarrage et y bascule dès que possible ; tant qu'elle est en HTTP, un avertissement est affiché dans les Réparations. | M |
 | EF-02 | Validation de la connexion avec messages d'erreur distincts : injoignable, authentification refusée, droits API insuffisants, réponse inattendue. | M |
-| EF-03 | Prise en charge **Basic et Digest** (détection automatique). | M |
+| EF-03 | Prise en charge **Basic et Digest** (détection automatique : Digest d'abord, Basic sinon). | M |
 | EF-04 | `unique_id` = numéro de série ; refus d'un doublon ; mise à jour de l'hôte si le même appareil change d'IP. | M |
 | EF-05 | Titre par défaut = nom de l'appareil (`deviceName`) sinon modèle. | M |
 | EF-06 | **Reauth** lorsque les identifiants deviennent invalides. | M |
 | EF-07 | **Reconfigure** (changer hôte/protocole/identifiants sans supprimer l'entrée). | S |
-| EF-08 | **Options** : intervalle de polling (10–300 s, défaut 30 s), activation des événements temps réel, activation du flux vidéo RTSP. | M |
+| EF-08 | **Options** : intervalle de polling (10–300 s, défaut 30 s), activation des événements temps réel, activation du flux vidéo RTSP. Rechargement automatique de l'entrée à la modification. | M |
 | EF-09 | Découverte automatique (DHCP/zeroconf) si l'appareil s'annonce de façon exploitable. | C |
 
 ### 5.2 Appareil
@@ -218,9 +218,9 @@ Identifiants uniques d'entité : `{serial}_{type}_{index_ou_nom}`.
 
 | Lot | Contenu | Critère de sortie |
 |---|---|---|
-| **L0** | Socle : nettoyage du dépôt, LICENSE, CI (hassfest, HACS, ruff, mypy, pytest), squelette des fichiers. | CI verte sur un squelette vide. |
-| **L1** | Client `api.py`, fixtures JSON capturées sur le Verso de référence, faux appareil de test, tests. | Toutes les requêtes du §5 validées sur le Verso 2.50.2.76.6 (Basic et Digest, HTTP et HTTPS). |
-| **L2** | Config flow complet (user, reauth, reconfigure, options), setup/unload, appareil, diagnostics. | Tests du flow 100 % ; ajout/suppression/reconfiguration OK en réel. |
+| **L0** ✅ | Socle : nettoyage du dépôt, LICENSE, CI (hassfest, HACS, ruff, mypy, pytest), squelette des fichiers. | CI verte sur un squelette vide. |
+| **L1** ✅ | Client `api.py`, fixtures JSON capturées sur le Verso de référence, faux appareil de test, tests. | Toutes les requêtes du §5 validées sur le Verso 2.50.2.76.6 (Basic et Digest, HTTP et HTTPS). |
+| **L2** ✅ | Config flow complet (user, reauth, reconfigure, options), setup/unload, appareil, diagnostics. | Tests du flow 100 % ; ajout/suppression/reconfiguration OK en réel. |
 | **L3** | Plateformes polling : switches/porte, entrées/sorties IO, caméra, capteurs diagnostic, bouton redémarrer. | Entités conformes au §5.3 sur appareil réel. |
 | **L4** | Écouteur d'événements temps réel, `event` sonnette/accès, état d'appel, bus HA. | Sonnerie visible dans HA en < 1 s ; reconnexion après coupure réseau. |
 | **L5** | Actions, traductions finales, README/exemples, guide de migration v1 → v2, CHANGELOG, release **v2.0.0**. | Checklist Quality Scale Silver cochée. |
