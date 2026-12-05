@@ -270,6 +270,7 @@ Le défaut d'aiohttp pourra être signalé en amont.
 - Sans identifiants ou avec un mauvais mot de passe : HTTP 401, corps `{"success": false, "error": {"code": 9}}`.
 - Erreurs applicatives possibles avec HTTP 200 (`/api/audio/caps` → code 2).
 - HTTPS (certificat auto-signé) et HTTP actifs ; Basic et Digest acceptés.
+- **Client `api.py` validé sur l'appareil le 5/12/2026** (`scripts/probe_device.py`, lecture seule) : 14/14 vérifications OK en **HTTPS + Digest** et en **HTTPS + Basic** (identifiants, mauvais mot de passe → code 9, erreur en HTTP 200 → code 2, JPEG de 19,7 Ko). HTTP non testé, à la demande de l'utilisateur : il reste proposé mais signalé comme non validé.
 - Switches 1 et 2 actifs, monostables ; ports `relay1`, `output1`, `led_secured`, `Wiegand.output1` (sorties), `input1`, `Wiegand.input1`, `Wiegand.tamper` (entrées) ; aucun écran ; 52 types d'événements.
 
 ## Annexe A — Endpoints API 2N utilisés
