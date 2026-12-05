@@ -1,7 +1,7 @@
 """Read-only check of the 2N API client against a real device.
 
 Usage:
-    python scripts/probe_device.py HOST CREDENTIALS_FILE
+    python scripts/probe_device.py HOST[:PORT] CREDENTIALS_FILE
 
 CREDENTIALS_FILE holds ``user:password`` on one line. Only GET requests on
 read endpoints are sent; nothing on the device is changed. The output shows
@@ -33,8 +33,10 @@ async def probe(
     protocol: str,
     auth: str,
 ) -> None:
+    host, _, port = host.partition(":")
     config = api.ConnectionConfig(
         host=host,
+        port=int(port) if port else None,
         username=user,
         password=password,
         protocol=api.Protocol(protocol),
@@ -45,6 +47,7 @@ async def probe(
         session,
         api.ConnectionConfig(
             host=host,
+            port=config.port,
             username=user,
             password=password + "-wrong",
             protocol=api.Protocol(protocol),
@@ -79,7 +82,8 @@ async def probe(
         if name.startswith("system/info"):
             shown = result.get("variant")
         elif isinstance(result, bytes):
-            shown = f"{len(result)} bytes, JPEG={result[:2] == b'\\xff\\xd8'}"
+            is_jpeg = result.startswith(b"\xff\xd8")
+            shown = f"{len(result)} bytes, JPEG={is_jpeg}"
         elif isinstance(result, (list, dict)):
             shown = f"OK ({len(result)} items)"
         else:
