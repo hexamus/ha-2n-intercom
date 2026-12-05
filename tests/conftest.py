@@ -135,3 +135,16 @@ def config_entry() -> MockConfigEntry:
         unique_id=SERIAL,
         data=dict(ENTRY_DATA),
     )
+
+
+async def enable_entities(hass, entry: MockConfigEntry, *keys: tuple[str, str]) -> None:
+    """Enable entities disabled by default, given as (platform, key), and reload."""
+    from homeassistant.helpers import entity_registry as er  # noqa: PLC0415
+
+    registry = er.async_get(hass)
+    for platform, key in keys:
+        entity_id = registry.async_get_entity_id(platform, DOMAIN, f"{SERIAL}_{key}")
+        assert entity_id, f"no {platform} entity for {key}"
+        registry.async_update_entity(entity_id, disabled_by=None)
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()

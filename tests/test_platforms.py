@@ -24,7 +24,7 @@ from custom_components.two_n.api import SwitchAction, TwoNApiError
 from custom_components.two_n.camera import pick_resolution
 from custom_components.two_n.const import DOMAIN
 
-from .conftest import ENTRY_DATA, RESULTS, SERIAL, FakeClients
+from .conftest import ENTRY_DATA, RESULTS, SERIAL, FakeClients, enable_entities
 
 
 async def _setup(hass: HomeAssistant, entry: MockConfigEntry) -> None:
@@ -81,17 +81,14 @@ async def test_entities_from_reference_device(
     assert hass.states.get(_entity_id(hass, BUTTON, "switch_1_open")).name == (
         "2N IP Verso Open (switch 1)"
     )
-    assert hass.states.get(_entity_id(hass, "binary_sensor", "io_input1")).state == (
-        STATE_OFF
-    )
-    tamper_id = _entity_id(hass, "binary_sensor", "io_Wiegand.tamper")
-    tamper = hass.states.get(tamper_id)
-    assert tamper.state == STATE_ON
-    assert tamper.attributes["device_class"] == "tamper"
-    assert registry.async_get(tamper_id).entity_category is EntityCategory.DIAGNOSTIC
-
-    # Outputs and the disabled SIP account start disabled.
-    for key, domain in (("io_relay1", "switch"), ("sip_1", "sensor")):
+    # Outputs, inputs, motion and the disabled SIP account start disabled.
+    for key, domain in (
+        ("io_relay1", "switch"),
+        ("io_input1", "binary_sensor"),
+        ("io_Wiegand.tamper", "binary_sensor"),
+        ("motion", "binary_sensor"),
+        ("sip_1", "sensor"),
+    ):
         entry = registry.async_get(_entity_id(hass, domain, key))
         assert entry.disabled_by is er.RegistryEntryDisabler.INTEGRATION
     assert hass.states.get(_entity_id(hass, "sensor", "sip_2")).state == "registered"
@@ -169,11 +166,10 @@ async def test_output_switch(
     hass: HomeAssistant, fake_clients: FakeClients, config_entry
 ):
     await _setup(hass, config_entry)
-    registry = er.async_get(hass)
     entity_id = _entity_id(hass, SWITCH, "io_output1")
-    registry.async_update_entity(entity_id, disabled_by=None)
-    await hass.config_entries.async_reload(config_entry.entry_id)
-    await hass.async_block_till_done()
+    await enable_entities(
+        hass, config_entry, (SWITCH, "io_output1"), ("binary_sensor", "io_input1")
+    )
     client = _client(fake_clients)
 
     assert hass.states.get(entity_id).state == STATE_OFF
@@ -195,6 +191,45 @@ async def test_output_switch(
     assert hass.states.get(entity_id).state == STATE_UNAVAILABLE
     input_id = _entity_id(hass, "binary_sensor", "io_input1")
     assert hass.states.get(input_id).state == STATE_UNAVAILABLE
+
+
+async def test_inputs_enabled_on_activity(
+    hass: HomeAssistant, fake_clients: FakeClients, config_entry
+) -> None:
+    # Something wired on input1 keeps it active at setup.
+    def io_status(active: str, *_: object) -> list[dict]:
+        return [
+            {**p, "state": int(not p["state"])} if p["port"] == active else dict(p)
+            for p in RESULTS["get_io_status"]
+        ]
+
+    fake_clients.side_effects["get_io_status"] = lambda: io_status("input1")
+    await _setup(hass, config_entry)
+    registry = er.async_get(hass)
+    input1 = _entity_id(hass, "binary_sensor", "io_input1")
+    wiegand = _entity_id(hass, "binary_sensor", "io_Wiegand.input1")
+    tamper = _entity_id(hass, "binary_sensor", "io_Wiegand.tamper")
+    assert not registry.async_get(input1).disabled
+    # Tamper contacts are active at rest: that alone enables nothing.
+    assert registry.async_get(tamper).disabled
+    assert registry.async_get(wiegand).disabled
+
+    # A change seen by polling enables the entity.
+    client = _client(fake_clients)
+    client.get_io_status.side_effect = lambda: [
+        {**p, "state": 0} if p["port"] == "Wiegand.tamper" else p
+        for p in io_status("input1")
+    ]
+    await config_entry.runtime_data.async_refresh()
+    await hass.async_block_till_done()
+    assert not registry.async_get(tamper).disabled
+    assert registry.async_get(wiegand).disabled
+
+    await enable_entities(hass, config_entry)
+    state = hass.states.get(tamper)
+    assert state.attributes["device_class"] == "tamper"
+    assert registry.async_get(tamper).entity_category is EntityCategory.DIAGNOSTIC
+    assert hass.states.get(input1).state == STATE_ON
 
 
 async def test_call_state(hass: HomeAssistant, fake_clients: FakeClients, config_entry):

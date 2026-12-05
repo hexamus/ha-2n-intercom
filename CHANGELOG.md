@@ -26,6 +26,10 @@ and the project uses [Semantic Versioning](https://semver.org/).
   outputs, switches and calls; doorbell and access event entities; motion
   sensor; every event fired on the bus as `two_n_event`, with PIN codes and
   keypad digits masked.
+- Inputs, tamper contacts and motion sensor start disabled, since nothing
+  tells whether something is wired or watched; each is enabled automatically
+  on its first activity (input active at setup, state change, motion event).
+  Entities disabled by the user are left alone.
 - Own 2N HTTP API client, validated on a 2N IP Verso (firmware 2.50.2.76.6).
 
 ### Removed

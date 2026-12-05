@@ -25,7 +25,7 @@ from custom_components.two_n.api import (
 )
 from custom_components.two_n.const import DOMAIN, EVENT_TWO_N
 
-from .conftest import ENTRY_DATA, SERIAL, FakeClients
+from .conftest import ENTRY_DATA, SERIAL, FakeClients, enable_entities
 
 
 @pytest.fixture(autouse=True)
@@ -134,7 +134,11 @@ async def test_access_and_bus(hass, fake_clients: FakeClients, config_entry) -> 
 async def test_events_update_entities(
     hass, fake_clients: FakeClients, config_entry
 ) -> None:
-    client = await _setup(hass, config_entry, fake_clients)
+    await _setup(hass, config_entry, fake_clients)
+    await enable_entities(
+        hass, config_entry, ("binary_sensor", "io_input1"), ("binary_sensor", "motion")
+    )
+    client = fake_clients.created[-1]
     input1 = _entity_id(hass, "binary_sensor", "io_input1")
     switch1 = _entity_id(hass, "binary_sensor", "switch_1_active")
     call = _entity_id(hass, "sensor", "call_state")
@@ -221,9 +225,7 @@ async def test_malformed_events(hass, fake_clients: FakeClients, config_entry) -
     ]
     # Still listening.
     await _deliver(hass, client, [_event("InputChanged", port="input1", state=True)])
-    assert hass.states.get(_entity_id(hass, "binary_sensor", "io_input1")).state == (
-        STATE_ON
-    )
+    assert config_entry.runtime_data.data.ports["input1"]["state"] == 1
 
 
 async def test_reconnects(
@@ -318,3 +320,41 @@ async def test_device_without_events(hass, fake_clients: FakeClients, config_ent
     client = await _setup(hass, config_entry, fake_clients)
     client.log_subscribe.assert_not_called()
     assert not config_entry.runtime_data.events_enabled
+
+
+async def test_activity_enables_entities(
+    hass, fake_clients: FakeClients, config_entry
+) -> None:
+    client = await _setup(hass, config_entry, fake_clients)
+    registry = er.async_get(hass)
+    input1 = _entity_id(hass, "binary_sensor", "io_input1")
+    wiegand = _entity_id(hass, "binary_sensor", "io_Wiegand.input1")
+    motion = _entity_id(hass, "binary_sensor", "motion")
+    for entity_id in (input1, wiegand, motion):
+        assert registry.async_get(entity_id).disabled
+    # The user's choice is kept.
+    registry.async_update_entity(wiegand, disabled_by=er.RegistryEntryDisabler.USER)
+
+    await _deliver(
+        hass,
+        client,
+        [
+            _event("MotionDetected", state="out"),
+            _event("InputChanged", port="input1", state=False),
+        ],
+    )
+    assert registry.async_get(motion).disabled
+    assert registry.async_get(input1).disabled
+
+    await _deliver(
+        hass,
+        client,
+        [
+            _event("MotionDetected", state="in"),
+            _event("InputChanged", port="input1", state=True),
+            _event("InputChanged", port="Wiegand.input1", state=True),
+        ],
+    )
+    assert not registry.async_get(motion).disabled
+    assert not registry.async_get(input1).disabled
+    assert registry.async_get(wiegand).disabled_by is er.RegistryEntryDisabler.USER

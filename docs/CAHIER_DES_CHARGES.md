@@ -221,8 +221,8 @@ Identifiants uniques d'entité : `{serial}_{type}_{index_ou_nom}`.
 | `button` Ouvrir (commutateur 1, 2) | `switch_N_open` | Switches activés et monostables |
 | `button` Redémarrer | `restart` | Catégorie configuration |
 | `binary_sensor` Commutateur N actif | `switch_N_active` | Tous les switches activés |
-| `binary_sensor` Entrée `input1`, `Wiegand.input1` | `io_<port>` | |
-| `binary_sensor` Sabotage `Wiegand.tamper` | `io_Wiegand.tamper` | Classe `tamper`, diagnostic. **À vérifier** : le Verso renvoie `state: 1` au repos dans la capture ; si 1 signifie « fermé », l'état devra être inversé. |
+| `binary_sensor` Entrée `input1`, `Wiegand.input1` | `io_<port>` | **Désactivées par défaut, activées automatiquement à la première activité** : entrée active à la mise en place de l'intégration, ou changement d'état vu par événement ou interrogation. Une entité désactivée par l'utilisateur n'est jamais réactivée. |
+| `binary_sensor` Sabotage `Wiegand.tamper` | `io_Wiegand.tamper` | Classe `tamper`, diagnostic. Désactivée par défaut ; activée seulement sur un **changement** d'état (1 au repos ne suffit pas). **À vérifier** : le Verso renvoie `state: 1` au repos dans la capture ; si 1 signifie « fermé », l'état devra être inversé. |
 | `switch` Sortie `relay1`, `output1`, `led_secured`, `Wiegand.output1` | `io_<port>` | **Désactivées par défaut** : piloter une sortie à la main contourne la logique des switches 2N |
 | `switch` Commutateur N | `switch_N` | Switches bistables seulement (aucun sur le Verso de référence) |
 | `sensor` Appel | `call_state` | Enum : `idle`, `connecting`, `ringing`, `connected`, `other` ; attributs `direction`, `session` (jamais le correspondant) |
@@ -236,7 +236,7 @@ Les commandes en échec lèvent une erreur traduite (`command_failed`) et décle
 
 - Abonnement `log/subscribe` (durée 90 s) puis long-polling `log/pull` (30 s) dans une tâche de fond ; reconnexion avec délai croissant 2 s → 5 min ; un seul avertissement par panne et un message au retour, suivi d'une relecture complète de l'état ; ré-abonnement silencieux si le canal est perdu (redémarrage de l'appareil) ; ré-authentification si les identifiants sont refusés ; arrêt avec avertissement si le compte n'a pas le droit au journal ; désabonnement au déchargement.
 - Mise à jour immédiate des entités : `InputChanged`, `OutputChanged`, `SwitchStateChanged`, `CallStateChanged` ; `RegistrationStateChanged` déclenche une relecture.
-- Entités : `event` **Sonnette** (`ring`, attribut `button`) sur `KeyPressed` d'un bouton d'appel (`%N`) ; `event` **Accès** (code / badge / empreinte / clé mobile valide ou invalide, utilisateur authentifié ou refusé) ; `binary_sensor` **Mouvement** (`MotionDetected` `in`/`out`). Créées seulement si l'option est active et que l'appareil annonce ces événements.
+- Entités : `event` **Sonnette** (`ring`, attribut `button`) sur `KeyPressed` d'un bouton d'appel (`%N`) ; `event` **Accès** (code / badge / empreinte / clé mobile valide ou invalide, utilisateur authentifié ou refusé) ; `binary_sensor` **Mouvement** (`MotionDetected` `in`/`out`), désactivé par défaut et activé automatiquement au premier mouvement détecté. Créées seulement si l'option est active et que l'appareil annonce ces événements.
 - Bus : `two_n_event` (`device_id`, `event`, `params`, `utc_time`) pour tous les événements.
 - **Confidentialité** : le paramètre `code` n'est jamais publié ; les chiffres du clavier (`KeyPressed`/`KeyReleased` hors `%N`) sont remplacés par `#` ; `DtmfEntered` n'est jamais publié (le recorder de Home Assistant enregistre les événements du bus).
 - **À confirmer sur l'appareil** (`scripts/capture_events.py`) : noms et valeurs des paramètres, notamment `key` des boutons d'appel, `valid` des codes et badges, `state` de `MotionDetected`, états de `CallStateChanged` et nom de l'utilisateur dans `UserAuthenticated`.
