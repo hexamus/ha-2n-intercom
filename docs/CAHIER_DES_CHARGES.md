@@ -2,10 +2,10 @@
 
 | | |
 |---|---|
-| **Projet** | `ha-2n-intercom` — refonte de l'intégration `twon_intercom` |
-| **Version du document** | 0.1 (brouillon à valider) |
+| **Projet** | `ha-2n-intercom` — refonte de l'intégration `twon_intercom` → nouveau domaine `two_n` |
+| **Version du document** | 0.2 |
 | **Date** | 5 décembre 2026 |
-| **Statut** | En revue — voir §10 « Points à trancher » |
+| **Statut** | Validé — décisions en §10 |
 
 ---
 
@@ -59,7 +59,7 @@ temps réel** plutôt qu'un simple polling toutes les 30 s.
 - README / exemples incohérents avec le domaine réel et les `entity_id` générés.
 
 **Conclusion** : une réécriture complète est préférable à une correction incrémentale.
-Seuls le domaine, le nom du dépôt et le principe général sont conservés.
+Seuls le nom du dépôt et le principe général sont conservés ; le domaine change (`two_n`).
 
 ## 3. Objectifs
 
@@ -77,8 +77,9 @@ Seuls le domaine, le nom du dépôt et le principe général sont conservés.
 ### 4.1 Dans le périmètre (v2.0)
 
 - Interphones 2N à firmware **2.30+** exposant l'API HTTP (`/api/...`) : IP Verso, IP Style,
-  IP Force, IP Safety, IP Solo, IP Base, IP Uni, LTE Verso, Access Unit (liste à valider
-  sur matériel — voir §10).
+  IP Force, IP Safety, IP Solo, IP Base, IP Uni, LTE Verso, Access Unit.
+- **Matériel de référence** pour la recette : **2N IP Verso, firmware 2.50.2.76.6**.
+  Les autres modèles sont « supportés au mieux » (sans validation sur appareil réel).
 - Configuration via l'interface uniquement.
 - Plusieurs appareils dans une même instance Home Assistant.
 
@@ -140,17 +141,17 @@ Toutes les entités : `has_entity_name = True`, `translation_key`, icônes via `
 
 ### 5.4 Actions (services)
 
-Déclarées dans `services.yaml`, ciblant un **appareil** du domaine `twon_intercom`,
+Déclarées dans `services.yaml`, ciblant un **appareil** du domaine `two_n`,
 enregistrées dans `async_setup` (et non par entrée).
 
 | ID | Action | Paramètres | Prio |
 |---|---|---|---|
-| EF-40 | `twon_intercom.dial` | `number` | M |
-| EF-41 | `twon_intercom.hangup` | `session` (optionnel : toutes les sessions sinon) | M |
-| EF-42 | `twon_intercom.answer` | `session` (optionnel) | S |
-| EF-43 | `twon_intercom.control_switch` | `switch`, `action` (`on`/`off`/`trigger`/`lock`/`unlock`) | M |
-| EF-44 | `twon_intercom.display_image` | `image` (fichier/URL) — modèles avec écran | C |
-| EF-45 | `twon_intercom.audio_test` | — | C |
+| EF-40 | `two_n.dial` | `number` | M |
+| EF-41 | `two_n.hangup` | `session` (optionnel : toutes les sessions sinon) | M |
+| EF-42 | `two_n.answer` | `session` (optionnel) | S |
+| EF-43 | `two_n.control_switch` | `switch`, `action` (`on`/`off`/`trigger`/`lock`/`unlock`) | M |
+| EF-44 | `two_n.display_image` | `image` (fichier/URL) — modèles avec écran | C |
+| EF-45 | `two_n.audio_test` | — | C |
 
 Les erreurs d'API sont remontées à l'utilisateur via `HomeAssistantError` traduisible.
 
@@ -161,7 +162,7 @@ Les erreurs d'API sont remontées à l'utilisateur via `HomeAssistantError` trad
 | EF-50 | Abonnement au journal d'événements 2N (`log/subscribe`) puis **long-polling** (`log/pull`, timeout ≈ 30 s) dans une tâche de fond liée à l'entrée. | M |
 | EF-51 | Reconnexion automatique avec backoff exponentiel (max 5 min) ; ré-abonnement si l'ID d'abonnement expire ; désabonnement propre au déchargement. | M |
 | EF-52 | Chaque événement reçu met à jour les entités concernées **sans attendre le polling**. | M |
-| EF-53 | Ré-émission brute sur le bus HA (`twon_intercom_event`, avec `device_id`, type, paramètres) pour les automatisations avancées. | S |
+| EF-53 | Ré-émission brute sur le bus HA (`two_n_event`, avec `device_id`, type, paramètres) pour les automatisations avancées. | S |
 | EF-54 | Déclencheurs d'appareil (device triggers) : sonnette, code valide/invalide, badge, entrée changée. | C |
 
 ### 5.6 Diagnostics & journalisation
@@ -176,29 +177,26 @@ Les erreurs d'API sont remontées à l'utilisateur via `HomeAssistantError` trad
 
 | ID | Exigence |
 |---|---|
-| ENF-01 | Compatibilité : Home Assistant stable courante et les 2 précédentes ; Python de la version HA courante. Version minimale déclarée dans `hacs.json`. |
+| ENF-01 | Compatibilité : Home Assistant stable courante et les 2 précédentes (au 5/12/2026 : **≥ 2026.10**) ; Python de la version HA courante. Version minimale déclarée dans `hacs.json`. |
 | ENF-02 | 100 % asynchrone ; session HTTP fournie par HA (`async_get_clientsession` / `async_create_clientsession` si SSL non vérifié). |
-| ENF-03 | **Client API découplé** de Home Assistant (aucun import `homeassistant`) : testable seul, publiable à terme comme bibliothèque PyPI. |
-| ENF-04 | Exceptions typées : `TwoNConnectionError`, `TwoNAuthError`, `TwoNApiError(code, param)`, `TwoNTimeoutError`. Pas de `except Exception` hors points de frontière documentés. |
+| ENF-03 | **Client API découplé** de Home Assistant : la bibliothèque **`py2n`** (PyPI, MIT) est utilisée pour la communication ; les manques (§10, Q4) sont comblés dans un module `api.py` mince, puis proposés en amont à `py2n`. |
+| ENF-04 | Exceptions typées, basées sur celles de `py2n` (`DeviceConnectionError`, `DeviceApiError(ApiError)`, `DeviceUnsupportedError`) et converties en `ConfigEntryNotReady` / `ConfigEntryAuthFailed` / `HomeAssistantError`. Pas de `except Exception` hors points de frontière documentés. |
 | ENF-05 | Typage complet (`mypy --strict` sur le client, `mypy` sur l'intégration), lint/format `ruff`. |
 | ENF-06 | Tests `pytest-homeassistant-custom-component` : config flow (tous chemins, y compris reauth/reconfigure), setup/unload, chaque plateforme, actions, écouteur d'événements, diagnostics (snapshot). Couverture ≥ 90 %. Fixtures JSON réelles par endpoint. |
 | ENF-07 | CI GitHub Actions : `hassfest`, validation HACS, ruff, mypy, pytest sur chaque PR. |
 | ENF-08 | Charge réseau : 1 requête groupée de statut par intervalle + 1 long-poll ; aucune requête depuis les propriétés d'entité. Timeout requête 10 s. |
 | ENF-09 | Sécurité : HTTPS par défaut, avertissement si HTTP ; aucun secret journalisé ni exposé dans les attributs ; codes PIN jamais publiés. |
 | ENF-10 | Traductions FR et EN complètes (config, options, erreurs, entités, actions, exceptions). |
-| ENF-11 | Documentation : README (installation, prérequis 2N — compte API et droits par service —, entités, actions, exemples d'automatisations testés), CHANGELOG, LICENSE MIT. |
+| ENF-11 | Documentation : README (installation, prérequis 2N — compte API et droits par service —, entités, actions, exemples d'automatisations testés), CHANGELOG, LICENSE MIT, **guide de migration v1 → v2** (correspondance des entités et actions, réécriture des automatisations). |
 | ENF-12 | Versionnage sémantique ; releases GitHub publiées via HACS. |
 
 ## 7. Architecture cible
 
 ```
-custom_components/twon_intercom/
+custom_components/two_n/
 ├── __init__.py          # async_setup (actions), async_setup_entry / unload, runtime_data
 ├── const.py             # DOMAIN, clés de config, valeurs par défaut
-├── api/                 # client 2N indépendant de HA
-│   ├── client.py        #   TwoNClient : requêtes, auth Basic/Digest, parsing success/error
-│   ├── models.py        #   dataclasses : SystemInfo, SwitchCaps, IoPort, CallSession…
-│   └── exceptions.py
+├── api.py               # compléments à py2n : snapshot caméra, call/*, switch trigger, détection auth
 ├── coordinator.py       # DataUpdateCoordinator (statuts périodiques)
 ├── events.py            # TwoNEventListener (log/subscribe + log/pull, backoff)
 ├── entity.py            # TwoNEntity de base (device_info, unique_id, disponibilité)
@@ -213,7 +211,7 @@ tests/
 └── test_*.py
 ```
 
-Données d'exécution : `entry.runtime_data = TwoNData(client, coordinator, listener, info, caps)`.
+Données d'exécution : `entry.runtime_data = TwoNData(device: Py2NDevice, coordinator, listener)`.
 Identifiants uniques d'entité : `{serial}_{type}_{index_ou_nom}`.
 
 ## 8. Plan de livraison
@@ -221,11 +219,11 @@ Identifiants uniques d'entité : `{serial}_{type}_{index_ou_nom}`.
 | Lot | Contenu | Critère de sortie |
 |---|---|---|
 | **L0** | Socle : nettoyage du dépôt, LICENSE, CI (hassfest, HACS, ruff, mypy, pytest), squelette des fichiers. | CI verte sur un squelette vide. |
-| **L1** | Client API + tests unitaires (fixtures), auth Basic/Digest, HTTPS. | Client testé à ≥ 90 %, vérifié sur un appareil réel. |
+| **L1** | Intégration de `py2n` + module `api.py` (compléments), fixtures JSON capturées sur le Verso de référence, tests. | Toutes les requêtes du §5 validées sur le Verso 2.50.2.76.6 (Basic et Digest, HTTP et HTTPS). |
 | **L2** | Config flow complet (user, reauth, reconfigure, options), setup/unload, appareil, diagnostics. | Tests du flow 100 % ; ajout/suppression/reconfiguration OK en réel. |
 | **L3** | Plateformes polling : switches/porte, entrées/sorties IO, caméra, capteurs diagnostic, bouton redémarrer. | Entités conformes au §5.3 sur appareil réel. |
 | **L4** | Écouteur d'événements temps réel, `event` sonnette/accès, état d'appel, bus HA. | Sonnerie visible dans HA en < 1 s ; reconnexion après coupure réseau. |
-| **L5** | Actions, traductions finales, README/exemples, CHANGELOG, release **v2.0.0**. | Checklist Quality Scale Silver cochée. |
+| **L5** | Actions, traductions finales, README/exemples, guide de migration v1 → v2, CHANGELOG, release **v2.0.0**. | Checklist Quality Scale Silver cochée. |
 | L6+ | Éléments « C » (affichage image, device triggers, découverte…). | — |
 
 ## 9. Critères d'acceptation globaux
@@ -238,17 +236,29 @@ Identifiants uniques d'entité : `{serial}_{type}_{index_ou_nom}`.
 6. Déchargement / rechargement de l'entrée sans fuite de tâche ni abonnement orphelin côté 2N.
 7. CI verte ; `hassfest` et validation HACS sans erreur.
 
-## 10. Points à trancher
+## 10. Décisions
 
-| # | Question | Proposition |
+| # | Sujet | Décision (5/12/2026) |
 |---|---|---|
-| Q1 | **Domaine** : conserver `twon_intercom` (pas de migration pour les installations existantes) ou renommer ? | Conserver `twon_intercom`. |
-| Q2 | **Compatibilité v1** : migrer les `unique_id`/entités v1 ou repartir de zéro (v2 = breaking change) ? | Breaking change assumé, documenté dans le CHANGELOG (la v1 est en partie non fonctionnelle). |
-| Q3 | Gâche monostable : entité `button` « Ouvrir », `lock`, ou les deux ? | `button` par défaut ; `lock` seulement pour les switches bistables configurés en serrure. |
-| Q4 | Client API maison ou bibliothèque existante (ex. `py2n` sur PyPI) ? | Évaluer `py2n` en L1 (couverture, maintenance, licence) ; sinon client maison dans `api/`. |
-| Q5 | Modèles et firmwares disponibles pour les tests réels ? | À fournir : modèle(s), version firmware, modules (caméra, clavier, lecteur RFID, écran). |
-| Q6 | Langue du code et des commentaires (FR actuellement) ? | Code et docstrings en anglais (convention HA), documentation utilisateur FR + EN. |
-| Q7 | Version minimale de Home Assistant visée ? | Stable courante − 2 versions mensuelles. |
+| Q1 | **Domaine** | Nouveau domaine **`two_n`** (au plus près de la marque « 2N » ; un domaine ne peut pas commencer par un chiffre). Nom affiché : « 2N ». Vérifié libre dans Home Assistant core 2026.12. |
+| Q2 | **Compatibilité v1** | Rupture assumée : pas de migration automatique des entités. Un **guide de migration** décrit la correspondance des entités et actions pour corriger les automatisations. L'ancien dossier `twon_intercom` est supprimé ; l'utilisateur retire l'ancienne intégration puis ajoute la nouvelle. |
+| Q3 | **Gâche** | `button` « Ouvrir » pour les switches monostables ; `lock` seulement pour les switches bistables configurés en serrure ; `switch` pour les autres bistables. |
+| Q4 | **Bibliothèque** | **`py2n`** (0.6.0, MIT, aiohttp ≥ 3.12, Digest via `aiohttp.DigestAuthMiddleware`). Version épinglée dans `manifest.json`. |
+| Q5 | **Matériel de test** | 2N IP Verso, firmware **2.50.2.76.6**. |
+| Q6 | **Langue** | Code, commentaires et docstrings en anglais ; documentation utilisateur FR + EN. |
+| Q7 | **Version HA minimale** | 2026.10 (stable courante 2026.12 − 2). |
+
+### 10.1 Évaluation de `py2n` 0.6.0 — manques à combler
+
+| Manque | Contournement dans `api.py` | Contribution amont |
+|---|---|---|
+| Pas de `call/status`, `dial`, `answer`, `hangup` | `Py2NDevice.api_request()` | Oui |
+| Pas de `phone/status`, `camera/caps` | `api_request()` | Oui |
+| `camera/snapshot` impossible : `api_request()` exige une réponse JSON | Requête aiohttp directe réutilisant l'auth de `Py2NConnectionData` | Oui (méthode binaire) |
+| `set_switch()` ne gère que `on`/`off` (pas `trigger`, `lock`, `unlock`) | `api_request("switch/ctrl?…&action=trigger")` | Oui |
+| Pas de port HTTP explicite | Passer `hôte:port` dans `host` | — |
+| HTTP 401 non distingué (levé en `DeviceUnsupportedError` à cause du content-type) | Tester le statut HTTP avant de déléguer, ou à la validation du config flow | Oui |
+| Bibliothèque annoncée « en développement », peu de tests | Épingler la version, couvrir nos usages par nos propres tests | — |
 
 ## Annexe A — Endpoints API 2N utilisés
 
@@ -267,4 +277,4 @@ Identifiants uniques d'entité : `{serial}_{type}_{index_ou_nom}`.
 | `rtsp://<hôte>:554/h264_stream` | RTSP | Flux vidéo (service RTSP à activer sur l'appareil) |
 
 > Les noms exacts des champs et événements sont à confirmer sur la documentation
-> officielle de la version de firmware cible et par captures réelles (fixtures) en L1.
+> officielle du firmware 2.50 et par captures réelles sur le Verso de référence (fixtures) en L1.
